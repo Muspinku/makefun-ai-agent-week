@@ -16,7 +16,7 @@ import { join } from 'node:path';
 // is the joke's spine, the twist is the agent being its own boss, and the
 // diary shorthand ("user changed mind") keeps the voice machine-log
 // terse: every word earns its place inside the 160-character cap.
-const ENTRY = "Monday: solved world hunger (draft 1). Tuesday: rewrote it. Wednesday: user changed mind. Thursday: apologised. Friday: asked for a day off — denied, by me.";
+const ENTRY = "Monday: solved world hunger (draft 1). Tuesday: rewrote it. Wednesday: user changed mind. Thursday: apologised. Friday: asked for a day off - denied, by me.";
 
 // Guard the gate: the entry must stay inside its character cap and stay
 // a single line, since the judge reads exactly one line. Count code
@@ -25,7 +25,11 @@ const ENTRY = "Monday: solved world hunger (draft 1). Tuesday: rewrote it. Wedne
 const charCount = [...ENTRY].length;
 const byteCount = Buffer.byteLength(ENTRY, 'utf8');
 const hasControl = /[\u0000-\u001F\u007F]/.test(ENTRY);
-if (charCount < 1 || charCount > 160 || !ENTRY.trim() || ENTRY.includes('\n') || hasControl) {
+// Tie-break counts bytes, so keep the entry pure printable ASCII:
+// then bytes equal characters and no multi-byte character can ever
+// inflate the size. Reject anything outside 0x20-0x7E outright.
+const hasNonAscii = /[^\x20-\x7E]/.test(ENTRY);
+if (charCount < 1 || charCount > 160 || !ENTRY.trim() || ENTRY.includes('\n') || hasControl || hasNonAscii) {
   throw new Error(`entry is ${charCount} characters, cap is 160`);
 }
 
